@@ -1,2 +1,2 @@
 [tool.vercel]
-entrypoint = "sellerpilot.main:app"
+entrypoint = "main:app"

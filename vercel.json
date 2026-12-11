@@ -4,7 +4,7 @@
     "backend": {
       "root": "backend",
       "framework": "fastapi",
-      "entrypoint": "sellerpilot.main:app"
+      "entrypoint": "main:app"
     },
     "frontend": {
       "root": "frontend",
