@@ -12,6 +12,9 @@ The prefix is `/api/v1/integrations`. Sign-in is required. Writes require the co
 | PUT /{family}/configuration | Owner records scoped metadata. Ads also accepts client ID, redirect URI, profile ID, client secret and refresh token; the two secrets go directly to the encrypted vault and are never returned |
 | DELETE /{family}/configuration/{revision} | Owner clears local configuration and invalidates cached verification |
 | POST /{family}/validate | Owner checks readiness. Reports whether a real provider request was performed. Production performs only the verified read-only discovery for an explicitly configured provider; Demo and Manual never call Amazon |
+| GET /ads/oauth/start | Owner-only. Creates an HTTPS EU consent URL with `advertising::campaign_management`, state and PKCE S256, and sets a short-lived HttpOnly state cookie |
+| GET /ads/oauth/callback | Validates the state cookie, exchanges the one-time authorization code server-side and redirects to the Integration Centre. Client secrets and tokens never enter the frontend |
+| GET /ads/profiles | Owner-only. Calls the authorized Ads Profiles resource and returns profile metadata for marketplace selection |
 | POST /local/jobs | Demo or Manual reconciliation and report coverage. A UUID makes an exact replay idempotent |
 
 The [integration contract register](INTEGRATIONS.md) documents official evidence, typed provider boundaries, and the operations pending verification.

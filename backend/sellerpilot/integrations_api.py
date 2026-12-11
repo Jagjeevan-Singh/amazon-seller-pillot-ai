@@ -1,10 +1,13 @@
 """Account-scoped integration configuration and local reconciliation."""
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
+import hmac
+import secrets
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
 import sqlalchemy as sa
@@ -13,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from sellerpilot import schema as db
 from sellerpilot.amazon_transport import ADS_EU, MARKETPLACE_ID, SP_EU, IntegrationFailure
+from sellerpilot.amazon_oauth import authorization_url, exchange_code, pkce_challenge
 from sellerpilot.secret_vault import Vault, VaultUnavailable
 from sellerpilot.security_admin import credential as store_credential
 from sellerpilot.autopilot import audited
@@ -178,6 +182,73 @@ def create_integration_router(engine, settings, providers: IntegrationProviders,
                 "connections": [connection_view(family, records.get(family.value), member) for family in Family],
                 "jobs": jobs,
             }
+
+    @router.get("/ads/oauth/start", dependencies=[Depends(owner)])
+    def ads_oauth_start():
+        with Session(engine) as session:
+            account = find_account(session, settings.mode)
+            record = connection_row(session, account, Family.ADS)
+        config = (record["configuration"] or {}) if record else {}
+        client_id = config.get("client_id") or settings.ads_client_id
+        redirect_uri = config.get("redirect_uri")
+        if settings.mode is not Mode.PRODUCTION or not client_id:
+            raise HTTPException(409, "Save an Amazon Ads Client ID in Production first.")
+        if not redirect_uri or not redirect_uri.startswith("https://"):
+            raise HTTPException(422, "Save the exact HTTPS OAuth Redirect URI registered with Amazon.")
+        verifier = secrets.token_urlsafe(48)
+        url = authorization_url(client_id, redirect_uri, state=verifier, code_challenge=pkce_challenge(verifier))
+        result = JSONResponse({"authorization_url": url, "redirect_uri": redirect_uri,
+                               "scope": "advertising::campaign_management"})
+        result.set_cookie("sellerpilot_ads_oauth_state", verifier, max_age=600, httponly=True,
+                          secure=True, samesite="lax", path="/")
+        return result
+
+    @router.get("/ads/oauth/callback")
+    def ads_oauth_callback(request: Request, code: str | None = None, state: str | None = None,
+                           error: str | None = None):
+        expected = request.cookies.get("sellerpilot_ads_oauth_state")
+        if not expected or not state or not hmac.compare_digest(expected, state):
+            raise HTTPException(400, "The Amazon Ads authorization state is invalid or expired.")
+        if error:
+            raise HTTPException(400, "Amazon Ads authorization was declined.")
+        if not code or any(char.isspace() for char in code):
+            raise HTTPException(400, "Amazon did not return a valid authorization code.")
+        owner(request)
+        with Session(engine) as session:
+            account = find_account(session, settings.mode)
+            record = connection_row(session, account, Family.ADS)
+        config = (record["configuration"] or {}) if record else {}
+        client_id, redirect_uri = config.get("client_id"), config.get("redirect_uri")
+        if settings.mode is not Mode.PRODUCTION or not client_id or not redirect_uri:
+            raise HTTPException(409, "Amazon Ads connection configuration is incomplete.")
+        try:
+            exchange_code("ads", client_id, redirect_uri, code, code_verifier=state)
+        except (ValueError, VaultUnavailable, IntegrationFailure) as exc:
+            raise HTTPException(502, "Amazon Ads token exchange failed. Review the authorized client and redirect URI.") from exc
+        result = RedirectResponse("/integrations?ads_oauth=success", status_code=303)
+        result.delete_cookie("sellerpilot_ads_oauth_state", path="/")
+        return result
+
+    @router.get("/ads/profiles", dependencies=[Depends(owner)])
+    def ads_profiles():
+        with Session(engine) as session:
+            account = find_account(session, settings.mode)
+            record = connection_row(session, account, Family.ADS)
+        if settings.mode is not Mode.PRODUCTION or record is None:
+            raise HTTPException(409, "Configure the Amazon Ads Production connection first.")
+        adapter = providers.advertising(settings.mode)
+        if adapter is None or not hasattr(adapter, "profiles"):
+            raise HTTPException(503, "The Amazon Ads provider is unavailable.")
+        config = record["configuration"] or {}
+        scope = connection_scope(account, settings.mode, record)
+        try:
+            profiles = adapter.profiles(scope)
+        except IntegrationFailure as exc:
+            raise HTTPException(502, "Amazon Ads profile retrieval failed: " + exc.kind) from exc
+        return {"profiles": [{key: profile.get(key) for key in
+                               ("profileId", "countryCode", "currencyCode", "accountInfo", "accountType")}
+                              for profile in profiles], "marketplace": "IN", "region": "EU",
+                "configured_profile": config.get("profile_id")}
 
     def revise(family, revision, reference, payload):
         c = CONNECTIONS.c

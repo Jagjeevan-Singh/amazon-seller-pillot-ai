@@ -70,6 +70,16 @@ class AmazonAdsReadOnlyProvider:
         verified = _now()
         return VerifiedAccess(Family.ADS, scope, verified, verified + timedelta(hours=1), frozenset(grants))
 
+    def profiles(self, scope: Scope) -> list[dict]:
+        """Retrieve advertiser profiles granted to the LwA account."""
+        if scope.mode is not Mode.PRODUCTION or scope.marketplace_id != MARKETPLACE_ID:
+            raise IntegrationFailure("authorization_required")
+        if not self.settings.ads_client_id:
+            raise IntegrationFailure("client_id_unconfigured")
+        token = self.tokens.access_token(Family.ADS, scope, self.settings.ads_client_id)
+        payload = self.transport.request("GET", ADS_PROFILES, headers=self._headers(token))
+        return TypeAdapter(list[dict]).validate_python(payload)
+
     def read(self, access: VerifiedAccess, resource: AdsResource, product: AdProduct | None,
              page: PageQuery) -> Page[dict]:
         if access.family is not Family.ADS or resource.value not in access.granted:

@@ -1,5 +1,7 @@
 """Local-only Amazon LWA helpers. Secrets are prompted on the workstation."""
 import argparse
+import base64
+import hashlib
 from getpass import getpass
 from pathlib import Path
 from urllib.parse import urlencode
@@ -28,15 +30,25 @@ class OAuthReply(BaseModel):
     expires_in: int = Field(gt=0, le=86400)
 
 
-def authorization_url(client_id: str, redirect_uri: str, *, scope="advertising::campaign_management"):
+def authorization_url(client_id: str, redirect_uri: str, *, scope="advertising::campaign_management",
+                      state: str | None = None, code_challenge: str | None = None):
     if not client_id or not redirect_uri.startswith("https://"):
         raise ValueError("Use the approved client identifier and an HTTPS allowed return URL.")
-    return ADS_AUTH + "?" + urlencode({
+    values = {
         "client_id": client_id, "scope": scope, "response_type": "code", "redirect_uri": redirect_uri,
-    })
+    }
+    if state:
+        values["state"] = state
+    if code_challenge:
+        values.update(code_challenge=code_challenge, code_challenge_method="S256")
+    return ADS_AUTH + "?" + urlencode(values)
 
 
-def exchange_code(family: str, client_id: str, redirect_uri: str, code: str):
+def pkce_challenge(verifier: str) -> str:
+    return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+
+
+def exchange_code(family: str, client_id: str, redirect_uri: str, code: str, *, code_verifier: str | None = None):
     if family not in {"ads", "sp"}:
         raise ValueError("Choose ads or sp.")
     if not code or any(char.isspace() for char in code):
@@ -55,10 +67,13 @@ def exchange_code(family: str, client_id: str, redirect_uri: str, code: str):
     secret = vault.open(row, credential_scope(account, credential_name)).decode()
     transport = JsonTransport()
     try:
-        payload = transport.request("POST", ADS_LWA if family == "ads" else SP_LWA, form={
+        form = {
             "grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
             "client_id": client_id, "client_secret": secret,
-        })
+        }
+        if code_verifier:
+            form["code_verifier"] = code_verifier
+        payload = transport.request("POST", ADS_LWA if family == "ads" else SP_LWA, form=form)
         reply = OAuthReply.model_validate(payload)
         if reply.token_type.casefold() != "bearer":
             raise ValueError("Amazon returned an unsupported token type.")

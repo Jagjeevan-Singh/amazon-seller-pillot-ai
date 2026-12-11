@@ -17,6 +17,7 @@ type Job = { request_key: string; kind: "sync" | "reports" | "provider_report"; 
 type Registry = { mode: string; can_configure: boolean; can_run_local: boolean; live_dispatch: string; storage_ready: boolean;
   connections: Connection[]; marketplace: { label: string; id: string; currency: string; region: string };
   capabilities: { name: string; status: string; detail: string }[]; jobs: Job[] };
+type AdsProfile = { profileId?: string; countryCode?: string; currencyCode?: string; accountInfo?: { marketplaceStringId?: string; name?: string }; accountType?: string };
 const base = "/local-api/api/v1/integrations";
 const title = (value: string) => value.replaceAll("_", " ").replace(/^./, item => item.toUpperCase());
 const permissionLabel = (value: string) => value === "unknown" || value === "unavailable" ? "Not checked" : title(value);
@@ -42,6 +43,7 @@ export function IntegrationCentre() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [localKind, setLocalKind] = useState<"sync" | "reports" | "">("");
+  const [adsProfiles, setAdsProfiles] = useState<AdsProfile[]>([]);
   const load = useCallback(async (signal?: AbortSignal) => {
     try { setData(await request<Registry>("", "GET", undefined, signal)); }
     catch (failure) { if (!signal?.aborted) setError((failure as Error).message); }
@@ -62,6 +64,17 @@ export function IntegrationCentre() {
     setLocalKind(kind);
     void act(() => request<Job>("/local/jobs", "POST", { kind, request_id: crypto.randomUUID() }),
       job => job.state === "simulated" ? "Demo checkpoint saved." : "Manual report checkpoint saved.");
+  }
+  async function connectAds() {
+    setBusy(true); setError("");
+    try { const result = await request<{ authorization_url: string }>("/ads/oauth/start"); window.location.assign(result.authorization_url); }
+    catch (failure) { setError((failure as Error).message); setBusy(false); }
+  }
+  async function retrieveAdsProfiles() {
+    setBusy(true); setError("");
+    try { const result = await request<{ profiles: AdsProfile[] }>("/ads/profiles"); setAdsProfiles(result.profiles); setNotice("Advertising profiles retrieved. Select the Bold & Brew India profile below."); }
+    catch (failure) { setError((failure as Error).message); }
+    finally { setBusy(false); }
   }
 
   const local = (data?.mode === "demo" || data?.mode === "manual") && data.can_run_local;
@@ -141,8 +154,9 @@ export function IntegrationCentre() {
               <label>Endpoint region<select name="region" defaultValue={connection.region}>
                 <option value={connection.region}>{connection.region === "EU" ? "Europe · India" : "Pending provider verification"}</option>
               </select></label>
-              <label className="int-wide">{connection.provider === "sp" ? "Merchant token" : connection.provider === "ads" ? "Ads profile ID" : "Account reference"}<input name="reference" placeholder={connection.provider === "sp" ? "Enter your Amazon merchant token" : "Optional account reference"}
-                defaultValue={connection.reference ?? ""} maxLength={64} /></label>
+              <label className="int-wide">{connection.provider === "sp" ? "Merchant token" : connection.provider === "ads" ? "Ads profile ID" : "Account reference"}
+                {connection.provider === "ads" && adsProfiles.length ? <select name="reference" defaultValue={connection.reference ?? ""}><option value="">Select a profile</option>{adsProfiles.map(profile => <option key={profile.profileId} value={profile.profileId}>{profile.profileId} · {profile.countryCode} · {profile.currencyCode}</option>)}</select> :
+                  <input name="reference" placeholder={connection.provider === "sp" ? "Enter your Amazon merchant token" : "Optional account reference"} defaultValue={connection.reference ?? ""} maxLength={64} />}</label>
               {connection.provider === "ads" && <>
                 <label className="int-wide">Amazon Ads Client ID<input name="client_id" autoComplete="off" placeholder="amzn1.application-oa2-client…" /></label>
                 <label>Client Secret<input name="client_secret" type="password" autoComplete="new-password" placeholder="Stored in encrypted vault" /></label>
@@ -165,9 +179,14 @@ export function IntegrationCentre() {
               setLocalKind("");
               void act(() => request<{ reason: string }>("/" + connection.provider + "/validate", "POST"), result => result.reason);
             }}>Check readiness</Button>}
+            {connection.provider === "ads" && data.can_configure && <>
+              <Button variant="outline" disabled={busy} onClick={() => void connectAds()}>Connect Amazon Ads</Button>
+              <Button variant="outline" disabled={busy} onClick={() => void retrieveAdsProfiles()}>Retrieve advertising profiles</Button>
+            </>}
             {connection.provider === "amc" && <Link href="/marketing-cloud">Open AMC workspace <ArrowUpRight size={14} /></Link>}
             {connection.provider === "stream" && <Link href="/dayparting">Open hourly reports <ArrowUpRight size={14} /></Link>}
           </div>
+          {connection.provider === "ads" && adsProfiles.length > 0 && <p className="int-help">{adsProfiles.length} profile(s) available. Reopen configuration to select one, then save and check readiness.</p>}
         </article>)}
       </section>
       <section className="panel int-panel" aria-label="Integration job history">

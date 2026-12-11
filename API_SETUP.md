@@ -45,9 +45,15 @@ Open `http://127.0.0.1:3000`, sign in as Owner, open **Settings → API Integrat
 
 In Production, open **Settings → API Integration Centre → Amazon Ads API**. Enter the approved Ads Client ID, Client Secret, Refresh Token, HTTPS OAuth Redirect URI and optional India advertising Profile ID. The Client Secret and Refresh Token are written immediately to the encrypted local vault and are not retained in connection metadata.
 
-Use region `EU`, endpoint `https://advertising-api-eu.amazon.com`, authorization endpoint `https://eu.account.amazon.com/ap/oa`, token endpoint `https://api.amazon.com/auth/o2/token`, and scope `advertising::campaign_management`. The Redirect URI must exactly match the HTTPS URL registered in the Amazon security profile.
+Use region `EU`, endpoint `https://advertising-api-eu.amazon.com`, authorization endpoint `https://eu.account.amazon.com/ap/oa`, the EU token endpoint `https://api.amazon.co.uk/auth/o2/token`, and scope `advertising::campaign_management`. Amazon's current documentation requires a complete HTTPS Allowed Return URL. SellerPilot's callback path is:
 
-Choose **Save configuration**, then **Check readiness**. A successful check means the authorized Ads profile and currently verified read contract responded; it does not grant write access. Browser OAuth callbacks remain gated until an HTTPS callback route is configured.
+```text
+https://YOUR-DEPLOYED-DOMAIN/local-api/api/v1/integrations/ads/oauth/callback
+```
+
+Replace `YOUR-DEPLOYED-DOMAIN` with the actual HTTPS domain and register that exact URL in the Login with Amazon Web Settings. The local `http://127.0.0.1:3000` deployment cannot be used as an Amazon HTTPS callback.
+
+Choose **Save configuration**, then **Connect Amazon Ads**. The local backend creates a short-lived HttpOnly state cookie, uses PKCE S256, sends the browser to Amazon consent, exchanges the one-time code server-side and stores the returned refresh token in the encrypted vault. Then choose **Retrieve advertising profiles**, select Bold & Brew India, save and choose **Check readiness**. A successful check means the authorized Ads profile and currently verified read contract responded; it does not grant write access.
 
 Production provider dispatch is read-only. Campaign, listing, price, inventory, finance and report writes are not registered. AutoPilot remains Recommendation only and the emergency stop remains enforced.
 
