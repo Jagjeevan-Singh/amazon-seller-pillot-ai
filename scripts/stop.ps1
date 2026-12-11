@@ -4,6 +4,20 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 . (Join-Path $PSScriptRoot 'local-environment.ps1')
 $runtime = Join-Path $sellerpilotCache 'runtime'
+function Stop-SellerPilotPort([int]$port) {
+    $owners = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue |
+        Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($owner in $owners) {
+        $process = Get-Process -Id $owner -ErrorAction SilentlyContinue
+        if (-not $process) { continue }
+        $command = ''
+        try { $command = (Get-CimInstance Win32_Process -Filter "ProcessId=$owner").CommandLine } catch { }
+        $path = $process.Path
+        if ($command -like "*$root*" -or $path -like "$root*") {
+            if ($PSCmdlet.ShouldProcess("port $port process $owner", 'Stop')) { Stop-Process -Id $owner -Force }
+        }
+    }
+}
 foreach ($name in @('web', 'api', 'ollama')) {
     $pidPath = Join-Path $runtime "$name.pid"
     if (-not (Test-Path -LiteralPath $pidPath)) { continue }
@@ -15,4 +29,6 @@ foreach ($name in @('web', 'api', 'ollama')) {
     }
     Remove-Item -LiteralPath $pidPath -Force -ErrorAction SilentlyContinue
 }
+Stop-SellerPilotPort 3000
+Stop-SellerPilotPort 8000
 Write-Output 'SellerPilot processes stopped when owned by this workspace.'
