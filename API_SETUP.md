@@ -41,5 +41,13 @@ Open `http://127.0.0.1:3000`, sign in as Owner, open **Settings → API Integrat
 
 ## Current safety boundary
 
+## Amazon Ads connection
+
+In Production, open **Settings → API Integration Centre → Amazon Ads API**. Enter the approved Ads Client ID, Client Secret, Refresh Token, HTTPS OAuth Redirect URI and optional India advertising Profile ID. The Client Secret and Refresh Token are written immediately to the encrypted local vault and are not retained in connection metadata.
+
+Use region `EU`, endpoint `https://advertising-api-eu.amazon.com`, authorization endpoint `https://eu.account.amazon.com/ap/oa`, token endpoint `https://api.amazon.com/auth/o2/token`, and scope `advertising::campaign_management`. The Redirect URI must exactly match the HTTPS URL registered in the Amazon security profile.
+
+Choose **Save configuration**, then **Check readiness**. A successful check means the authorized Ads profile and currently verified read contract responded; it does not grant write access. Browser OAuth callbacks remain gated until an HTTPS callback route is configured.
+
 Production provider dispatch is read-only. Campaign, listing, price, inventory, finance and report writes are not registered. AutoPilot remains Recommendation only and the emergency stop remains enforced.
 

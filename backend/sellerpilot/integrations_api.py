@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from sellerpilot import schema as db
 from sellerpilot.amazon_transport import ADS_EU, MARKETPLACE_ID, SP_EU, IntegrationFailure
+from sellerpilot.secret_vault import Vault, VaultUnavailable
+from sellerpilot.security_admin import credential as store_credential
 from sellerpilot.autopilot import audited
 from sellerpilot.config import Mode
 from sellerpilot.import_repository import find_account, locked_account
@@ -68,6 +70,13 @@ class Connection(Input):
     region: Literal["EU", "adapter"] | None = None
     reference: str = Field(default="", max_length=64, pattern=r"^[a-zA-Z0-9_-]*$")
     request_read_only: bool = False
+    # Ads client metadata is stored in the connection record. Secrets are
+    # accepted only over the authenticated local write route and are written
+    # immediately to the encrypted vault, never to configuration JSON.
+    client_id: str | None = Field(default=None, max_length=256, pattern=r"^[a-zA-Z0-9._:-]*$")
+    client_secret: str | None = Field(default=None, max_length=8192)
+    refresh_token: str | None = Field(default=None, max_length=8192)
+    redirect_uri: str | None = Field(default=None, max_length=2048)
 
 
 class Job(Input):
@@ -193,8 +202,34 @@ def create_integration_router(engine, settings, providers: IntegrationProviders,
             raise HTTPException(422, "Choose the verified provider region for this connection.")
         if body.request_read_only and settings.mode != Mode.PRODUCTION:
             raise HTTPException(409, "Read-only discovery consent belongs to the Production workspace.")
+        if family is Family.ADS:
+            if not body.client_id and not settings.ads_client_id:
+                raise HTTPException(422, "Amazon Ads Client ID is required.")
+            if body.redirect_uri and not body.redirect_uri.startswith("https://"):
+                raise HTTPException(422, "OAuth Redirect URI must use HTTPS.")
+            client_id = body.client_id or settings.ads_client_id
+            # Keep the non-secret identifier available to the provider for the
+            # current process and persist it only as connection metadata.
+            settings.ads_client_id = client_id
+            vault = Vault(settings.security_vault_key_file)
+            try:
+                if body.client_secret:
+                    store_credential(engine, settings, vault, "ads_client_secret", body.client_secret)
+                if body.refresh_token:
+                    store_credential(engine, settings, vault, "ads_refresh_token", body.refresh_token)
+            except VaultUnavailable as exc:
+                raise HTTPException(503, str(exc)) from exc
+            payload = {
+                "marketplace": body.marketplace, "region": expected_region,
+                "request_read_only": body.request_read_only, "client_id": client_id,
+                "redirect_uri": body.redirect_uri, "scope": "advertising::campaign_management",
+                "profile_id": body.reference or None,
+            }
+            return revise(family, body.revision, body.reference or None, payload)
+        if any(value for value in (body.client_id, body.client_secret, body.refresh_token, body.redirect_uri)):
+            raise HTTPException(422, "Ads credential fields are valid only for the Amazon Ads connection.")
         return revise(family, body.revision, body.reference or None,
-                      {**body.model_dump(exclude={"revision", "reference"}), "region": expected_region})
+                      {**body.model_dump(exclude={"revision", "reference", "client_id", "client_secret", "refresh_token", "redirect_uri"}), "region": expected_region})
 
     @router.delete("/{family}/configuration/{revision}", dependencies=[Depends(write), Depends(owner)])
     def disconnect(family: Family, revision: int):

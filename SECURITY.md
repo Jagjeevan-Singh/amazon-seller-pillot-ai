@@ -30,7 +30,7 @@ Recommendation Centre writes require a same-origin local request marker and the 
 
 The trust boundary is a controlled workstation with named Owner, Operator and Viewer accounts. Both servers bind to loopback by default. Use native OS access controls for the machine, environment file, database and backup files.
 
-Amazon client secrets and refresh tokens are entered only through the local security-admin console or the local OAuth exchange utility and are encrypted with the Windows DPAPI-backed vault. Client identifiers may be stored in the local `.env` because they are not bearer credentials. Do not place callback codes, client secrets or refresh tokens in chat, source, frontend state, logs or exports. See [AMAZON_PRODUCTION.md](AMAZON_PRODUCTION.md).
+Amazon client secrets and refresh tokens are entered through the authenticated local Integration Centre or the local security-admin/OAuth utility and are encrypted immediately with the Windows DPAPI-backed vault. They are not stored in connection JSON, returned by API responses or written to logs. Client identifiers may be stored as non-secret metadata. Do not place callback codes, client secrets or refresh tokens in chat, source, frontend state, logs or exports. See [AMAZON_PRODUCTION.md](AMAZON_PRODUCTION.md).
 
 - API inputs have bounded ranges and typed schemas. Operational errors return generic messages. Request logs record correlation ID, route template, status and latency.
 - The API rate limiter uses one process-wide sliding window. Run a single API worker. Health probes are exempt.

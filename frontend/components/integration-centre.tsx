@@ -131,6 +131,10 @@ export function IntegrationCentre() {
               void act(() => request("/" + connection.provider + "/configuration", "PUT", {
                 revision: connection.revision, marketplace: fields.get("marketplace"), region: fields.get("region"),
                 reference: fields.get("reference"), request_read_only: fields.has("read"),
+                ...(connection.provider === "ads" ? {
+                  client_id: fields.get("client_id"), client_secret: fields.get("client_secret"),
+                  refresh_token: fields.get("refresh_token"), redirect_uri: fields.get("redirect_uri"),
+                } : {}),
               }), () => "Connection configuration saved.");
             }}>
               <label>Marketplace<select name="marketplace" defaultValue="IN"><option value="IN">Amazon India</option></select></label>
@@ -139,6 +143,13 @@ export function IntegrationCentre() {
               </select></label>
               <label className="int-wide">{connection.provider === "sp" ? "Merchant token" : connection.provider === "ads" ? "Ads profile ID" : "Account reference"}<input name="reference" placeholder={connection.provider === "sp" ? "Enter your Amazon merchant token" : "Optional account reference"}
                 defaultValue={connection.reference ?? ""} maxLength={64} /></label>
+              {connection.provider === "ads" && <>
+                <label className="int-wide">Amazon Ads Client ID<input name="client_id" autoComplete="off" placeholder="amzn1.application-oa2-client…" /></label>
+                <label>Client Secret<input name="client_secret" type="password" autoComplete="new-password" placeholder="Stored in encrypted vault" /></label>
+                <label>Refresh Token<input name="refresh_token" type="password" autoComplete="off" placeholder="Stored in encrypted vault" /></label>
+                <label className="int-wide">OAuth Redirect URI<input name="redirect_uri" type="url" placeholder="https://your-domain.example/ads/oauth/callback" /></label>
+                <p className="int-help int-wide">Secrets are sent only to this authenticated local API and are encrypted immediately. They are never saved in connection metadata or shown again.</p>
+              </>}
               {data.mode === "production" && <label className="int-wide int-check"><input type="checkbox" name="read"
                 defaultChecked={connection.request_read_only} /> Record consent for future read-only verification</label>}
               <div className="int-actions int-wide"><Button type="submit" disabled={busy}>Save configuration</Button>

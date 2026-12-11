@@ -421,3 +421,9 @@ Manual report imports and bulk exports, campaign writes and simulations, the opt
 ## Next steps identified at that release
 
 Implement Amazon India Sponsored Products report ingestion with explicit attribution mapping, file deduplication, import provenance and a separate owner dataset. Build bulk exports against a user-supplied official template before enabling simulated optimization workflows.
+
+## 11 December 2026 · Ads connection configuration
+
+Completed: Added authenticated Amazon Ads Client ID, masked Client Secret, Refresh Token, HTTPS Redirect URI and Profile ID fields to the Production Integration Centre. Client ID and OAuth metadata are scoped to the Ads connection; Client Secret and Refresh Token are written to the encrypted vault and never returned. The existing production Ads adapter can refresh tokens, call the EU Profiles endpoint and list Sponsored Products campaigns when the authorized profile grants those reads. SP-API rejects Ads-only credential fields. Focused integration/security tests: 17 passed. Frontend production build: passed.
+
+Incomplete or externally dependent: A browser OAuth callback still requires an HTTPS deployment callback route registered in the Amazon security profile. Ads reporting ingestion, asynchronous report polling and all live writes remain gated until the corresponding official Ads contracts and account permissions are verified. No production success is simulated.

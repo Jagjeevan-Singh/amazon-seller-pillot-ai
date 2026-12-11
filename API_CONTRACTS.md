@@ -2,14 +2,14 @@
 
 ## Amazon API Integration Centre
 
-Production authorization is configured locally with `scripts/amazon-authorization.ps1` or the interactive vault commands in [API_SETUP.md](API_SETUP.md). It writes no OAuth secrets to API request bodies from the browser. The first production adapters are read-only: Ads can verify India profiles and Sponsored Products campaign listing; SP-API can verify India marketplace participation. Operation-specific SP-API contracts remain gated until installed. See [API_CAPABILITIES.md](API_CAPABILITIES.md).
+Production authorization is configured locally with `scripts/amazon-authorization.ps1`, the encrypted Ads fields in the Integration Centre, or the interactive vault commands in [API_SETUP.md](API_SETUP.md). The first production adapters are read-only: Ads can verify India profiles and list Sponsored Products campaigns when the approved profile grants those operations; SP-API can verify India marketplace participation. Reporting, writes and browser OAuth callbacks remain explicitly gated until their official contracts and deployment callback are configured. See [API_CAPABILITIES.md](API_CAPABILITIES.md).
 
 The prefix is `/api/v1/integrations`. Sign-in is required. Writes require the configured browser origin and `X-SellerPilot-Integration: 1`.
 
 | Endpoint | Contract |
 | --- | --- |
 | GET | Existing capability summary plus India routing, connection states, operation grants and recent scoped jobs |
-| PUT /{family}/configuration | Owner records non-secret metadata for `ads`, `sp`, `amc` or `stream` with the current revision |
+| PUT /{family}/configuration | Owner records scoped metadata. Ads also accepts client ID, redirect URI, profile ID, client secret and refresh token; the two secrets go directly to the encrypted vault and are never returned |
 | DELETE /{family}/configuration/{revision} | Owner clears local configuration and invalidates cached verification |
 | POST /{family}/validate | Owner checks readiness. Reports whether a real provider request was performed. Production performs only the verified read-only discovery for an explicitly configured provider; Demo and Manual never call Amazon |
 | POST /local/jobs | Demo or Manual reconciliation and report coverage. A UUID makes an exact replay idempotent |
