@@ -144,7 +144,7 @@ def create_integration_router(engine, settings, providers: IntegrationProviders,
         granted = set(config.get("verified", ())) if state in {"authorized", "permission-limited", "synchronized"} else set()
         return {
             "provider": family, "name": name, "state": state, "reason": reason,
-            "marketplace": "IN", "region": "EU" if family == Family.SP else "adapter", "endpoint": endpoint,
+            "marketplace": "IN", "region": "EU" if family in {Family.ADS, Family.SP} else "adapter", "endpoint": endpoint,
             "revision": record["revision"] if record else 0,
             "reference": record["reference"] if record and member else None,
             "request_read_only": config.get("request_read_only", False),
