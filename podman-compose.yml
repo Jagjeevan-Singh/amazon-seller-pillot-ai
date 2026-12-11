@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: docker.io/library/postgres:17
+    container_name: sellerpilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sellerpilot
+      POSTGRES_PASSWORD: ${SELLERPILOT_POSTGRES_PASSWORD:?Set a local password in the environment}
+      POSTGRES_DB: sellerpilot
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - ${SELLERPILOT_PODMAN_PG_DATA:?Set a D-drive data directory}/postgres:/var/lib/postgresql/data

@@ -1,0 +1,34 @@
+.import-panel { min-width: 0; }
+.import-content { padding: 0 16px 16px; min-width: 0; }
+.import-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px 13px; }
+.import-grid :is(label,.import-field) { display: grid; gap: 4px; color: var(--subtle); font-size: .78rem; min-width: 0; }
+.import-grid select, .import-grid input { min-width: 0; width: 100%; min-height: 34px; padding: 4px 7px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); color: var(--text); }
+.import-drop { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 14px; margin-top: 14px; border: 1px dashed var(--line-strong); border-radius: 9px; background: var(--surface); color: var(--accent-strong); }
+.import-drop strong { display: block; overflow-wrap: anywhere; color: var(--text); }
+.import-drop p, .import-job-kind { display: block; color: var(--muted); font-size: .71rem; margin-top: 3px; }
+.import-dragging { border-color: var(--accent); background: var(--accent-surface); }
+.import-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 13px; color: var(--subtle); }
+.import-details { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 9px; }
+.import-details summary { font-weight: 620; color: var(--text); }
+.import-details[open] summary { margin-bottom: 7px; }
+.import-details .table-scroll { max-height: 310px; }
+.import-issues { margin-top: 10px; padding: 9px; border-radius: 8px; background: var(--risk-surface); color: var(--risk); }
+.import-issues strong { display: flex; gap: 6px; align-items: center; }
+.import-issues ul { padding-left: 20px; list-style: disc; }
+.import-issues li { margin-top: 3px; overflow-wrap: anywhere; }
+.import-message { margin-top: 8px; }
+.import-message .button { margin-left: 8px; }
+.import-link { color: var(--accent-strong); text-align: left; font-weight: 620; }
+.import-link:hover { text-decoration: underline; }
+.import-committed { color: var(--positive); background: var(--positive-surface); }
+.import-rejected { color: var(--risk); background: var(--risk-surface); }
+.import-job-detail { border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px; margin-top: 11px; overflow-wrap: anywhere; }
+.import-job-detail h3 { font-weight: 650; margin: 0 0 4px; }
+.import-job-detail code { overflow-wrap: anywhere; }
+@media (max-width: 940px) { .import-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 480px) {
+  .import-content { padding-inline: 11px; }
+  .import-grid { grid-template-columns: minmax(0,1fr); }
+  .import-drop { grid-template-columns: auto minmax(0,1fr); }
+  .import-drop .button { grid-column: 2; justify-self: start; }
+}

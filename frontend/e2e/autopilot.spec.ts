@@ -1,0 +1,31 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("runs and stops AutoPilot from the Demo workspace", async ({ page }) => {
+  test.skip(process.env.SELLERPILOT_TEST_AUTOPILOT !== "1", "Requires an isolated Demo database.");
+  test.setTimeout(90_000);
+  await page.goto("/autopilot");
+  await expect(page.getByRole("heading", { name: "AutoPilot control room" })).toBeVisible();
+  await page.getByText("Settings and strategy", { exact: true }).click();
+  await page.getByLabel("Automation mode").selectOption("recommendation_only");
+  await page.getByRole("group", { name: "Eligible campaigns" }).getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.getByText("AutoPilot settings saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Run optimization" }).click();
+  await expect(page.getByRole("heading", { name: "Optimization results" })).toBeVisible();
+  await expect(page.getByText("Optimization run completed.")).toBeVisible();
+  await page.getByRole("button", { name: "Replay evidence" }).click();
+  await expect(page.getByRole("heading", { name: "Historical replay" })).toBeVisible();
+  const results = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(results.violations).toEqual([]);
+  await page.getByRole("button", { name: "Automation emergency stop" }).click();
+  await page.getByRole("button", { name: "Engage local emergency stop" }).click();
+  await expect(page.getByText("Local AutoPilot emergency stop engaged.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Emergency stop engaged", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run optimization" })).toBeDisabled();
+  await page.getByRole("button", { name: "Reset emergency stop" }).click();
+  await expect(page.getByRole("button", { name: "Resume" })).toBeEnabled();
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(page.getByRole("button", { name: "Run optimization" })).toBeEnabled();
+});

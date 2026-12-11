@@ -1,0 +1,37 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("previews an approved manual override and stages a single simulated hour", async ({ page }) => {
+  test.skip(process.env.SELLERPILOT_TEST_DAYPARTING !== "1", "Requires an isolated Demo database.");
+  test.setTimeout(120_000);
+  await page.goto("/dayparting");
+  await expect(page.getByRole("heading", { name: "Advertising schedule controls" })).toBeVisible();
+  const select = page.getByLabel("Schedule campaign");
+  const campaign = await select.locator("option").nth(1).getAttribute("value");
+  await select.selectOption(campaign!);
+  await expect(page.getByText("No actual hourly observations", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Add event override" }).click();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  await page.getByLabel("Event name").fill("Demo promotion");
+  await page.getByLabel("First date").fill(today);
+  await page.getByLabel("Last date").fill(today);
+  await page.getByLabel("Event multiplier (bps)").fill("11000");
+  await page.getByRole("button", { name: "Preview and simulate" }).click();
+  await expect(page.getByText("Preview refreshed.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/24 adjusted hours/)).toBeVisible();
+  await page.getByLabel("Enable saved schedule").check();
+  await expect(page.getByRole("button", { name: "Save schedule" })).toBeDisabled();
+  await page.getByLabel("I approve these local scheduling rules").check();
+  await page.getByRole("button", { name: "Save schedule" }).click();
+  await expect(page.getByText("Schedule saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Run scheduler now" }).click();
+  const history = page.getByRole("region", { name: "Schedule job history" });
+  await expect(history.getByRole("cell", { name: "simulated", exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "Run scheduler now" }).click();
+  await expect(page.getByText("Saved schedules reconciled.")).toBeVisible();
+  await expect(history.getByRole("cell", { name: "simulated", exact: true })).toHaveCount(1);
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(375);
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(audit.violations).toEqual([]);
+});

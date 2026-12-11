@@ -1,0 +1,29 @@
+# Budget Optimizer and Smart Negation
+
+Open **Advertising → Budget Optimizer** or **Advertising → Negative Keywords** in a Demo or Manual workspace. Save settings, run the analysis and review the evidence before approving. The **AI Recommendations** page lists saved bid, budget and search-term proposals. The account-level AutoPilot pause and emergency stop gate generation, approval and export. A configured AutoPilot campaign allowlist also limits changes.
+
+## Campaign budget allocation
+
+1. In Manual mode, import daily campaign and budget reports. Record each current budget, its observation date, campaign minimum and maximum, fixed commitments, priority and goal. Use the outside-spend and outside-commitment fields for account activity outside the imported campaign set. Demo uses the synthetic campaign performance and derived synthetic budget history.
+2. Enter the total daily planning limit, the monthly spend target and any minimum allocations for launch and awareness. Confirm that the month-to-date spend reports cover every closed day through yesterday before running a Manual plan. At the start of a new month there are no closed days to report.
+3. Inspect the before-and-after allocation and its conditional ranges. Approve the plan for local review if appropriate. One allocation may be approved per IST day. Withdraw an approved plan before replacing it. Approval does not update campaign budgets.
+
+SciPy's HiGHS linear program allocates integer paise through bounded marginal segments. Protected campaign floors and commitments are held first. The remaining headroom is bounded by the daily cap, the AutoPilot cap when configured and the remaining monthly spend divided by the days left. The solver balances campaign priorities, evidence-backed profit and launch or awareness floors. It may leave capacity unused and reports infeasible plans. A change is bounded by the configured percentage of the observed current budget.
+
+The profit signal comes from Profit Intelligence's maximum affordable advertising cost per attributed order for the matched SKU. Recent mature CVR, its credible interval and the preceding period inform the decision. A proposed increase also requires fresh stock covering three days of recent attributed orders, complete profitability evidence, recent saturation and repeated observed delivery at higher budgets. That observed headroom measures historical delivery only. Lost sales and causal budget response remain unavailable. Attributed orders, surplus and spend are shown as conditional scenarios with zero delivery change included. The surplus uses the configured profit objective. The ranges include CVR uncertainty but do not estimate all sources of forecast error.
+
+Report delays and budget delivery can make local allocations differ from billed spend. Amazon may spend a Sponsored Ads daily budget quickly and can use unspent budget from lower-traffic days on busy days. The effective cap is a planning constraint. [Amazon Ads daily and lifetime budgets](https://advertising.amazon.com/help/GTGPQGUXNCTHE2DS)
+
+## Search-term decisions
+
+1. Import daily Sponsored Products search terms with the workspace's click attribution window. Map advertised products to their respective ad groups and complete the Profit Intelligence evidence. Configure protected terms, relevant phrases and confirmed irrelevant phrases. Product vocabulary extends the local catalog title. The engine uses transparent word and concept overlap, including common coffee synonyms.
+2. For harvesting, select and confirm a manual Sponsored Products ad group promoting the same SKU. Specify an exact keyword bid. The term must meet mature evidence and profitability thresholds, the proposed bid must fit the conservative CPC ceiling, and an existing matching keyword or exclusion in the destination blocks the harvest.
+3. Review findings. Duplicate targeting and possible cannibalization appear as review items. Their observational evidence cannot establish attribution displacement. Approve only the exclusions and harvests you intend to export.
+
+Negation requires at least 25 mature clicks, five observed traffic dates, the spend threshold, evidence of inefficiency in both halves of the mature period and a conservative upper conversion estimate below break-even for the profit target. Unknown conversions, prior conversions and protected or relevant phrases suppress exclusions. An inefficient term with relevant vocabulary or prior orders can still appear for bid and coverage review. Negative exact is the default. Negative phrase additionally requires an explicitly confirmed irrelevant phrase and checks for other observed or protected queries containing it. Amazon can match close variations, so review every phrase for possible long-tail effects. [Amazon Ads negative keyword behavior and limits](https://advertising.amazon.com/help/GTEHPEG5BXY9UX5W)
+
+## Approval, export and withdrawal
+
+Select approved operations for a review CSV. In Manual mode, you can also supply an official Amazon Ads XLSX template with the **Sponsored Products Campaigns** worksheet. SellerPilot uses its header and builds a clean workbook containing only the selected operations. Amazon campaign and ad group IDs must come from mapped source records. Review the workbook in Amazon's official workflow before submission. Demo identifiers cannot generate an Amazon upload workbook.
+
+Proposals are revalidated against current evidence, date, scope and policy before approval or export. Settings changes, imports, rollback or an emergency stop may invalidate pending proposals. **Withdraw proposal** revokes the local approval and blocks export. If you already submitted the workbook to Amazon, use the affected keyword's Amazon record to review or archive it there. A local withdrawal cannot confirm or reverse an Amazon change. SellerPilot retains the export and withdrawal history and suppresses duplicate export identities.

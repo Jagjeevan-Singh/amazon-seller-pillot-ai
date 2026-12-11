@@ -1,0 +1,2 @@
+import type { MetadataRoute } from "next";
+export default function sitemap(): MetadataRoute.Sitemap { const base = (process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:3000").replace(/\/$/, ""); return ["", "about", "features", "privacy-policy", "terms-of-service", "data-protection", "security", "cookie-policy", "acceptable-use", "data-deletion", "contact", "support", "login", "register", "forgot-password"].map((path) => ({ url: base + "/" + path, changeFrequency: "monthly" as const })); }

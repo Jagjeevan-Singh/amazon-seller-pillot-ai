@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test("reviews an inventory recommendation and records a separate local outcome", async ({ page }) => {
+  test.skip(process.env.SELLERPILOT_TEST_RECOMMENDATIONS !== "1", "Requires a disposable, fresh Demo database.");
+  await page.goto("/recommendations");
+  await expect(page.getByRole("heading", { name: "Recommendation Centre", exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Category", exact: true }).selectOption("Inventory protection");
+  const item = page.getByRole("article").filter({ hasText: "BB-VA100" });
+  await expect(item).toBeVisible();
+  await item.getByText("Evidence and decision details", { exact: true }).click();
+  await expect(item.getByRole("heading", { name: "Potential impact range" })).toBeVisible();
+  await item.getByRole("button", { name: "Edit review" }).click();
+  await item.getByLabel("Review note").fill("Confirm supplier lead time");
+  await item.getByRole("button", { name: "Save edit" }).click();
+  await expect(item.getByText("Review note · Confirm supplier lead time")).toBeVisible();
+  await item.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Approve selected (1)" }).click();
+  await page.getByRole("button", { name: "Preview execution plan (1)" }).click();
+  const plan = page.getByRole("region", { name: "Execution plan", exact: true });
+  await expect(plan).toContainText("Record review");
+  await plan.getByRole("button", { name: "Apply plan locally" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Reviewed" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("reviewed");
+  await expect(item).toBeVisible();
+  await expect(page.getByText("Execution · BB-VA100", { exact: false })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect((await new AxeBuilder({ page }).include(".rc-workbench").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+});

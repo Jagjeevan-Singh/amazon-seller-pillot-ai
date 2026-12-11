@@ -1,0 +1,12 @@
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 1rem; }
+.auth-panel { max-width: 28rem; width: 100%; padding: clamp(1.25rem, 4vw, 2rem); }
+.auth-panel h1 { margin: .7rem 0; font-size: 1.6rem; line-height: 1.2; font-weight: 650; }
+.auth-panel p { margin: .8rem 0; font-size: .9rem; }
+.auth-panel form, .auth-panel label { display: grid; gap: .55rem; }
+.auth-panel form { gap: .9rem; }
+.auth-panel label { font-size: .86rem; }
+.auth-panel input { color: inherit; border: 1px solid var(--line, #7280aa80); background: transparent; padding: .55rem .65rem; border-radius: .55rem; width: 100%; }
+.auth-actions, .auth-session { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.auth-links { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .2rem; }
+.auth-links button { color: var(--accent, #7257ff); border: 0; background: transparent; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.auth-session { justify-content: flex-end; padding: .4rem .75rem; border-bottom: 1px solid var(--line, #7280aa4a); font-size: .8rem; }
