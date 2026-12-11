@@ -95,6 +95,18 @@ def create_app(settings: Settings | None = None, *, security_guard=None,
 
     app = FastAPI(title="SellerPilot AI", version="0.1.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def normalize_vercel_api_prefix(request: Request, call_next):
+        # The browser uses /local-api in local Next.js and Vercel deployments.
+        # Vercel service rewrites can forward that prefix to FastAPI, while the
+        # local Next rewrite removes it before reaching uvicorn. Normalize both
+        # forms without changing the public API paths.
+        path = request.scope.get("path", "")
+        if path == "/local-api" or path.startswith("/local-api/"):
+            request.scope["path"] = path[len("/local-api"):] or "/"
+        return await call_next(request)
+
     app.include_router(create_security_router(security))
     app.add_api_route("/api/v1/security/status", security.controls, methods=["GET"], tags=["Local security"])
     app.include_router(create_import_router(engine, settings.mode, repository=manual))
