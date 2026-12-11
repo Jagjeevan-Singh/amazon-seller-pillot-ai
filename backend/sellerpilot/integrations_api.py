@@ -268,7 +268,7 @@ def create_integration_router(engine, settings, providers: IntegrationProviders,
 
     @router.put("/{family}/configuration", dependencies=[Depends(write), Depends(owner)])
     def configure(family: Family, body: Connection):
-        expected_region = "EU" if family == Family.SP else "adapter"
+        expected_region = "EU" if family in {Family.ADS, Family.SP} else "adapter"
         if body.region not in {None, expected_region}:
             raise HTTPException(422, "Choose the verified provider region for this connection.")
         if body.request_read_only and settings.mode != Mode.PRODUCTION:
