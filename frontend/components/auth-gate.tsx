@@ -63,8 +63,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
     };
   }, [pathname, refresh]);
 
-  if (PUBLIC_PATHS.has(pathname)) return pathname === "/" ? <PublicHome /> : <>{children}</>;
-
   useEffect(() => {
     if (!status?.authenticated || status.password_rotation_required) return;
     let last = 0;
@@ -81,6 +79,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
       window.removeEventListener("keydown", touched);
     };
   }, [refresh, status?.authenticated, status?.password_rotation_required]);
+
+  // Keep all hooks registered for public and private routes. Returning before
+  // this effect changes hook order when navigation crosses the public/private
+  // boundary and causes React error #310 in production builds.
+  if (PUBLIC_PATHS.has(pathname)) return pathname === "/" ? <PublicHome /> : <>{children}</>;
 
   const rotation = status?.password_rotation_required || edit;
   async function submit(event: FormEvent<HTMLFormElement>) {
