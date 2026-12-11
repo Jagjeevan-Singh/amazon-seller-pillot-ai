@@ -1,6 +1,6 @@
 # Vercel deployment preparation
 
-The repository now contains a Vercel multi-service configuration. It defines a public `frontend` service and a `backend` service reachable only through the explicit `/local-api/*` rewrite. The backend is not otherwise public.
+The repository now contains a Vercel multi-service configuration. It defines a public `frontend` service and a `backend` service reachable only through the explicit `/local-api/*` rewrite. The backend is not otherwise public. `backend/pyproject.toml` declares the FastAPI entrypoint as `sellerpilot.main:app`, which is required because the app is nested under the `sellerpilot` package.
 
 The frontend and backend do not call each other through a private hostname; browser requests use same-origin `/local-api/*` paths. Therefore no Vercel service binding is required. If a future server-side service call is added, declare its binding on the calling service rather than hardcoding a hostname.
 
